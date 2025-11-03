@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+{% block title %}لیست علاقه‌مندی‌ها{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">لیست علاقه‌مندی‌ها</h2>
+    <div class="row row-cols-2 row-cols-lg-4 g-4">
+        {% for product in products_list %}
+        <div class="col">
+            {% include 'partials/product_card_simple.html' with product=product wishlist_ids=wishlist_ids %}
+        </div>
+        {% empty %}
+            <div class="col-12"><p class="text-center text-muted fs-5">لیست علاقه‌مندی‌های شما خالی است.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock content %}

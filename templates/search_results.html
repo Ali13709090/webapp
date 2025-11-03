@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+{% block title %}نتایج جستجو برای {{ query }}{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">نتایج جستجو برای: «{{ query }}»</h2>
+    <div class="row row-cols-2 row-cols-lg-4 g-4">
+        {% for product in products_list %}
+        <div class="col">
+            {% include 'partials/product_card_simple.html' with product=product wishlist_ids=wishlist_ids %}
+        </div>
+        {% empty %}
+            <div class="col-12"><p class="text-center text-muted fs-5">متأسفانه محصولی با عبارت «{{ query }}» یافت نشد.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock content %}

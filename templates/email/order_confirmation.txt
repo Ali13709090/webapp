@@ -1,0 +1,26 @@
+{% load persian_numbers %}
+سفارش شما در گالری رز ثبت شد!
+
+سلام {{ order.first_name }}،
+سفارش شما به شماره #{{ order.id|to_persian_int }} با موفقیت ثبت شد و در حال پردازش است.
+
+خلاصه سفارش:
+{% for item in order.items.all %}
+- {{ item.product.name }} (تعداد: {{ item.quantity|to_persian_int }}) - {{ item.get_cost|floatformat:0|to_persian_int }} تومان
+{% endfor %}
+
+جمع محصولات: {{ order.get_subtotal|floatformat:0|to_persian_int }} تومان
+{% if order.discount > 0 %}
+تخفیف ({{ order.discount|to_persian_int }}%): -{{ order.get_discount_amount|floatformat:0|to_persian_int }} تومان
+{% endif %}
+هزینه ارسال ({{ order.shipping_method }}): {{ order.shipping_cost|floatformat:0|to_persian_int }} تومان
+مبلغ نهایی پرداخت شده: {{ order.total_price|floatformat:0|to_persian_int }} تومان
+
+آدرس ارسال:
+{{ order.first_name }} {{ order.last_name }}
+{{ order.address }}
+کد پستی: {{ order.postal_code|to_persian_int }}
+تلفن: {{ order.phone|to_persian_int }}
+
+از خرید شما سپاسگزاریم!
+تیم گالری رز

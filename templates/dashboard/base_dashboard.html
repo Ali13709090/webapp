@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    .list-group-item-danger-custom { color: #dc3545; }
+    .list-group-item-danger-custom:hover { color: #fff; background-color: #dc3545; }
+    .list-group-item.active {
+        background-color: var(--bs-primary);
+        border-color: var(--bs-primary);
+        z-index: 2;
+    }
+</style>
+
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">حساب کاربری من</h2>
+
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <div class="list-group shadow-sm">
+                <a href="{% url 'dashboard' %}"
+                   class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'dashboard' or 'order_detail' in request.resolver_match.url_name %}active{% endif %}">
+                    تاریخچه سفارش‌ها
+                </a>
+                <a href="{% url 'wishlist' %}"
+                   class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'wishlist' %}active{% endif %}">
+                    لیست علاقه‌مندی‌ها
+                </a>
+                <a href="{% url 'address_list' %}"
+                   class="list-group-item list-group-item-action {% if 'address' in request.resolver_match.url_name %}active{% endif %}">
+                    مدیریت آدرس‌ها
+                </a>
+                <a href="{% url 'my_reviews' %}"
+                   class="list-group-item list-group-item-action {% if request.resolver_match.url_name == 'my_reviews' %}active{% endif %}">
+                    نظرات من
+                </a>
+                <a href="{% url 'ticket_list' %}"
+                   class="list-group-item list-group-item-action {% if 'ticket' in request.resolver_match.url_name %}active{% endif %}">
+                    تیکت‌های پشتیبانی
+                </a>
+
+                <form action="{% url 'account_logout' %}" method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="list-group-item list-group-item-action list-group-item-danger-custom" style="border: none; width: 100%; text-align: right;">
+                        خروج از حساب
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    {% block dashboard_content %}
+                    {% endblock dashboard_content %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}

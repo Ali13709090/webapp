@@ -1,0 +1,369 @@
+{% load static %}
+{% load persian_numbers %}
+{% load socialaccount %}
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}فروشگاه آرایشی{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.1">
+</head>
+<body>
+
+    <header class="navbar navbar-expand-lg z-index-master">
+        <div class="container">
+            <a href="{% url 'home' %}" class="navbar-brand logo">گالری رز</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+
+                <nav class="navbar-nav me-auto mb-2 mb-lg-0 main-nav">
+                    <a class="nav-link" href="{% url 'home' %}">خانه</a>
+                    <li class="nav-item dropdown mega-menu">
+                        <a class="nav-link dropdown-toggle" href="{% url 'products' %}" id="productsDropdown"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            فروشگاه
+                        </a>
+                        <div class="dropdown-menu" aria-labelledby="productsDropdown">
+                            <div class="container">
+                                <div class="row">
+                                    {% for category in all_product_categories %}
+                                    <div class="col-md-3">
+                                        <h6 class="dropdown-header">
+                                            <a href="{% url 'products' %}?category={{ category.slug }}">
+                                                {{ category.name }}
+                                            </a>
+                                        </h6>
+                                        <ul class="list-unstyled">
+                                            {% for child in category.children.all %}
+                                            <li>
+                                                <a class="dropdown-item" href="{% url 'products' %}?category={{ child.slug }}">
+                                                    {{ child.name }}
+                                                </a>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    {% endfor %}
+                                    <div class="col-md-3">
+                                        <h6 class="dropdown-header">سایر</h6>
+                                        <ul class="list-unstyled">
+                                            <li><a class="dropdown-item" href="{% url 'products' %}">همه‌ی محصولات</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'products' %}?brand=all">همه‌ی برندها</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    <a class="nav-link" href="{% url 'about' %}">درباره ما</a>
+                    <a class="nav-link" href="{% url 'post_list' %}">مجله</a>
+                    <a class="nav-link" href="{% url 'contact' %}">تماس با ما</a>
+                </nav>
+                <div class="d-flex me-auto live-search-container">
+                    <form class="d-flex w-100" action="{% url 'search' %}" method="GET">
+                        <input class="form-control me-2" type="search"
+                               placeholder="جست‌وجوی محصول..." name="q" id="liveSearchInput"
+                               value="{{ request.GET.q }}" autocomplete="off">
+                        <button class="btn btn-primary login-btn" type="submit" style="padding: 0.5rem 1rem;">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </form>
+                    <div class="live-search-results list-group" id="search-results-box">
+                        </div>
+                </div>
+
+                <div class="header-icons ms-lg-3">
+                    <a href="{% url 'compare_products' %}" class="header-icon-link" title="مقایسه محصولات">
+                        <i class="bi bi-arrow-left-right"></i>
+                        {% if compare_list_count > 0 %}
+                            <span class="badge rounded-pill bg-danger header-icon-badge" id="compare-count-badge">{{ compare_list_count|to_persian_digit }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'cart_detail' %}" class="header-icon-link" title="سبد خرید">
+                        <i class="bi bi-bag"></i>
+                    </a>
+                </div>
+
+                <div class="navbar-nav user-nav ms-lg-3 mt-2 mt-lg-0">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm signup-btn me-2">حساب من</a>
+                        <form action="{% url 'account_logout' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">خروج</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'account_login' %}" class="btn btn-primary btn-sm login-btn me-2">ورود</a>
+                        <a href="{% url 'account_signup' %}" class="btn btn-outline-secondary btn-sm signup-btn">ثبت-نام</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="toast-container p-3">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="toast align-items-center text-white {% if message.tags %}{{ message.tags }}{% else %}bg-success{% endif %} border-0" role="alert"
+                 aria-live="assertive" aria-atomic="true" data-bs-delay="5000">
+                <div class="d-flex">
+                    <div class="toast-body">{{ message }}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true" id="ajaxToast"
+         data-bs-delay="3000" style="position: fixed; top: 20px; left: 20px; z-index: 1100;">
+        <div class="d-flex">
+            <div class="toast-body" id="ajaxToastBody"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+
+    <main>
+        {% block content %}
+        {% endblock content %}
+    </main>
+
+    <footer class="footer-section bg-dark text-white pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <h5>گالری رز</h5>
+                    <p class="text-white-50">ما باور داریم که زیبایی حق همگان است. ماموریت ما ارائه بهترین و باکیفیت‌ترین محصولات آرایشی و بهداشتی از برندهای معتبر جهانی است.</p>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5>دسترسی سریع</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'products' %}">فروشگاه</a></li>
+                        <li><a href="{% url 'post_list' %}">وبلاگ</a></li>
+                        <li><a href="{% url 'about' %}">درباره ما</a></li>
+                        <li><a href="{% url 'contact' %}">تماس با ما</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5>خدمات مشتریان</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'faq' %}">سوالات متداول</a></li>
+                        <li><a href="{% url 'terms' %}">قوانین و مقررات</a></li>
+                        <li><a href="{% url 'dashboard' %}">پیگیری سفارش</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <h5>عضویت در خبرنامه</h5>
+                    <p class="text-white-50">از جدیدترین تخفیف‌ها و محصولات باخبر شوید.</p>
+                    <form action="{% url 'newsletter_signup' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            {{ newsletter_form.email }}
+                            <button class="btn btn-primary login-btn" type="submit" id="newsletter-btn">ثبت</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <hr class="text-white-50">
+            <p class="text-center mb-0 text-white-50 small">&copy; ۱۴۰۳ - تمام حقوق برای گالری رز محفوظ است.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const toastElList = document.querySelectorAll('.toast-container .toast');
+            const toastList = [...toastElList].map(toastEl => {
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const searchInput = document.getElementById("liveSearchInput");
+            const resultsBox = document.getElementById("search-results-box");
+            let searchTimeout;
+            searchInput.addEventListener("keyup", function() {
+                const query = this.value;
+                clearTimeout(searchTimeout);
+                if (query.length < 2) {
+                    resultsBox.style.display = "none";
+                    return;
+                }
+                searchTimeout = setTimeout(() => {
+                    fetch(`{% url 'live_search' %}?q=${query}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            resultsBox.innerHTML = "";
+                            if (data.products.length > 0) {
+                                data.products.forEach(product => {
+                                    resultsBox.innerHTML += `
+                                        <a href="${product.url}" class="list-group-item list-group-item-action">
+                                            <img src="${product.image}" alt="">
+                                            <div>
+                                                <div class="item-name">${product.name}</div>
+                                                <div class="item-price">${product.price}</div>
+                                            </div>
+                                        </a>
+                                    `;
+                                });
+                                resultsBox.style.display = "block";
+                            } else {
+                                resultsBox.innerHTML = `<span class="list-group-item text-muted small">هیچ محصولی یافت نشد.</span>`;
+                                resultsBox.style.display = "block";
+                            }
+                        });
+                }, 300);
+            });
+            document.addEventListener("click", function(e) {
+                if (!e.target.closest('.live-search-container')) {
+                    resultsBox.style.display = "none";
+                }
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const ajaxToastEl = document.getElementById('ajaxToast');
+            const ajaxToast = new bootstrap.Toast(ajaxToastEl);
+            const ajaxToastBody = document.getElementById('ajaxToastBody');
+
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+            const csrftoken = getCookie('csrftoken');
+
+            function showAjaxToast(message, type) {
+                ajaxToastBody.textContent = message;
+                ajaxToastEl.className = 'toast align-items-center text-white border-0';
+                if (type === 'success') {
+                    ajaxToastEl.classList.add('bg-success');
+                } else if (type === 'warning') {
+                    ajaxToastEl.classList.add('bg-warning', 'text-dark');
+                } else {
+                    ajaxToastEl.classList.add('bg-info', 'text-dark');
+                }
+                ajaxToast.show();
+            }
+
+            function updateCompareCount(newCount) {
+                const badge = document.getElementById('compare-count-badge');
+                if (badge) {
+                    if (newCount > 0) {
+                        badge.textContent = newCount.toLocaleString('fa-IR');
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                } else if (newCount > 0) {
+                    const compareLink = document.querySelector('a[href="{% url 'compare_products' %}"]');
+                    if (compareLink) {
+                        compareLink.innerHTML += `
+                            <span class="badge rounded-pill bg-danger header-icon-badge" id="compare-count-badge">
+                                ${newCount.toLocaleString('fa-IR')}
+                            </span>`;
+                    }
+                }
+            }
+
+            document.body.addEventListener('click', function(e) {
+                let targetButton = null;
+                let url = null;
+                let isWishlist = false;
+                let isCompare = false;
+
+                if (e.target.classList.contains('ajax-toggle-btn')) {
+                    targetButton = e.target;
+                } else if (e.target.parentElement.classList.contains('ajax-toggle-btn')) {
+                    targetButton = e.target.parentElement;
+                } else {
+                    return;
+                }
+
+                e.preventDefault();
+
+                url = targetButton.dataset.url;
+                isWishlist = targetButton.classList.contains('btn-wishlist');
+                isCompare = targetButton.classList.contains('btn-compare');
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showAjaxToast(data.message, data.type);
+
+                        if (isWishlist) {
+                            const icon = targetButton.querySelector('i');
+                            if (data.action === 'added') {
+                                targetButton.classList.add('in-wishlist');
+                                icon.classList.remove('bi-heart');
+                                icon.classList.add('bi-heart-fill');
+                                // *** اصلاحیه اینجاست ***
+                                if (targetButton.classList.contains('btn-wishlist-detail-page')) {
+                                    targetButton.innerHTML = '<i class="bi bi-heart-fill"></i> حذف از علاقه‌مندی‌ها';
+                                }
+                            } else {
+                                targetButton.classList.remove('in-wishlist');
+                                icon.classList.remove('bi-heart-fill');
+                                icon.classList.add('bi-heart');
+                                // *** اصلاحیه اینجاست ***
+                                if (targetButton.classList.contains('btn-wishlist-detail-page')) {
+                                    targetButton.innerHTML = '<i class="bi bi-heart"></i> افزودن به علاقه‌مندی‌ها';
+                                }
+                            }
+                        }
+
+                        if (isCompare) {
+                            if (data.action === 'added') {
+                                targetButton.classList.add('in-compare-list');
+                            } else {
+                                targetButton.classList.remove('in-compare-list');
+                            }
+                            updateCompareCount(data.count);
+
+                            if (window.location.pathname === "{% url 'compare_products' %}") {
+                                window.location.reload();
+                            }
+                        }
+                    } else {
+                        showAjaxToast(data.message, 'warning');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAjaxToast('خطایی رخ داد. لطفاً دوباره تلاش کنید.', 'error');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{% load persian_numbers %}
+
+<div class="card product-card h-100 {% if product.stock == 0 %}out-of-stock{% endif %}" id="product-card-{{ product.pk }}">
+
+    {% with discount=product.get_discount_percent %}
+        {% if discount %}
+            <span class="discount-badge">{{ discount|to_persian_int }}%</span>
+        {% endif %}
+    {% endwith %}
+
+    {% if product.stock == 0 %}<span class="out-of-stock-badge">ناموجود</span>{% endif %}
+
+    <div class="product-card-buttons">
+        {% if user.is_authenticated %}
+        <button type="button"
+           class="btn-wishlist ajax-toggle-btn {% if product.id in wishlist_ids %}in-wishlist{% endif %}"
+           data-url="{% url 'async_toggle_wishlist' pk=product.pk %}"
+           title="افزودن به علاقه‌مندی">
+            {% if product.id in wishlist_ids %}<i class="bi bi-heart-fill"></i>
+            {% else %}<i class="bi bi-heart"></i>{% endif %}
+        </button>
+        {% endif %}
+
+        <button type="button"
+           class="btn-compare ajax-toggle-btn {% if product.id in compare_list_ids %}in-compare-list{% endif %}"
+           data-url="{% url 'async_toggle_compare' pk=product.pk %}"
+           title="مقایسه محصول">
+            <i class="bi bi-arrow-left-right"></i>
+        </button>
+    </div>
+
+    <a href="{% url 'product_detail' pk=product.pk %}">
+        {% if product.main_image %}<img src="{{ product.main_image.url }}" class="card-img-top" alt="{{ product.name }}">
+        {% else %}<div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 250px; border-top-left-radius: 18px; border-top-right-radius: 18px;">(بدون عکس)</div>{% endif %}
+    </a>
+    <div class="card-body text-start">
+        <h5 class="card-title"><a href="{% url 'product_detail' pk=product.pk %}">{{ product.name }}</a></h5>
+
+        <div class="price-wrapper">
+            {% if product.old_price %}
+                <del class="old-price">{{ product.old_price|to_persian_int }}</del>
+                <span class="card-price">{{ product.price|to_persian_int }} تومان</span>
+            {% else %}
+                <span class="card-price">{{ product.price|to_persian_int }} تومان</span>
+            {% endif %}
+        </div>
+
+        <a href="{% url 'add_to_cart' pk=product.pk %}" class="btn-add-to-cart">+</a>
+    </div>
+</div>

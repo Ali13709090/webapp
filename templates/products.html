@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+
+{% block title %}همه‌ی محصولات | فروشگاه آرایشی{% endblock %}
+
+{% block content %}
+
+<style>
+    .filter-group .list-group-item { border: none; padding: 0.5rem 0.25rem; color: #555; text-decoration: none; font-size: 0.95rem; }
+    .filter-group .list-group-item.active { background-color: transparent; color: var(--bs-primary); font-weight: 700; }
+    .filter-group .list-group-item:hover { color: var(--bs-primary); }
+    .filter-group .child-category { padding-right: 1.5rem; }
+    .filter-group .tag-list a { margin-bottom: 5px; }
+</style>
+
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">همه‌ی محصولات</h2>
+    <div class="row g-5">
+
+        <div class="col-lg-3">
+            <div class="card shadow-sm border-0 sticky-top" style="top: 100px;">
+                <div class="card-header bg-light border-0"><h5 class="mb-0">فیلتر محصولات</h5></div>
+                <div class="card-body">
+
+                    <form method="GET" action="{% url 'products' %}">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" name="only_discounted"
+                                   id="only_discounted" value="true"
+                                   {% if only_discounted_val %}checked{% endif %}>
+                            <label class="form-check-label" for="only_discounted">فقط محصولات تخفیف‌دار</label>
+                        </div>
+                        <hr>
+
+                        <h6 class="mb-3">بر اساس قیمت (تومان)</h6>
+                        <div class="row g-2">
+                            <div class="col-6"><label for="min_price" class="form-label small">حداقل</label><input type="number" name="min_price" class="form-control form-control-sm" placeholder="۰" value="{{ min_price_val|default:'' }}"></div>
+                            <div class="col-6"><label for="max_price" class="form-label small">حداکثر</label><input type="number" name="max_price" class="form-control form-control-sm" placeholder="۵,۰۰۰,۰۰۰" value="{{ max_price_val|default:'' }}"></div>
+                        </div>
+
+                        {% if selected_brand %}<input type="hidden" name="brand" value="{{ selected_brand }}">{% endif %}
+                        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                        {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag }}">{% endif %}
+
+                        <button type="submit" class="btn btn-primary btn-sm w-100 login-btn mt-3">اعمال فیلتر قیمت</button>
+                    </form>
+                    <hr>
+
+                    <h6 class="mb-3">بر اساس دسته‌بندی</h6>
+                    <div class="filter-group">
+                        <ul class="list-group">
+                            <a href="?brand={{ selected_brand|default:'' }}&tag={{ selected_tag|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="list-group-item {% if not selected_category %}active{% endif %}">همه‌ی دسته‌بندی‌ها</a>
+                            {% for category in all_product_categories %}
+                                <a href="?category={{ category.slug }}&brand={{ selected_brand|default:'' }}&tag={{ selected_tag|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="list-group-item {% if selected_category == category.slug %}active{% endif %}">{{ category.name }}</a>
+                                {% for child in category.children.all %}
+                                <a href="?category={{ child.slug }}&brand={{ selected_brand|default:'' }}&tag={{ selected_tag|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="list-group-item child-category {% if selected_category == child.slug %}active{% endif %}">- {{ child.name }}</a>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <hr>
+
+                    <h6 class="mb-3">بر اساس برند</h6>
+                    <div class="filter-group">
+                        <ul class="list-group">
+                            <a href="?category={{ selected_category|default:'' }}&tag={{ selected_tag|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="list-group-item {% if not selected_brand %}active{% endif %}">همه‌ی برندها</a>
+                            {% for brand in all_brands %}
+                                <a href="?brand={{ brand.slug }}&category={{ selected_category|default:'' }}&tag={{ selected_tag|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="list-group-item {% if selected_brand == brand.slug %}active{% endif %}">{{ brand.name }}</a>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <hr>
+
+                    <h6 class="mb-3">بر اساس برچسب</h6>
+                    <div class="filter-group tag-list d-flex flex-wrap gap-2">
+                        <a href="?brand={{ selected_brand|default:'' }}&category={{ selected_category|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="btn btn-sm {% if not selected_tag %}btn-primary{% else %}btn-outline-secondary{% endif %}">همه</a>
+                        {% for tag in product_tags %}
+                            <a href="?tag={{ tag.slug }}&brand={{ selected_brand|default:'' }}&category={{ selected_category|default:'' }}&min_price={{ min_price_val|default:'' }}&max_price={{ max_price_val|default:'' }}" class="btn btn-sm {% if selected_tag == tag.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ tag.name }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="d-flex align-items-center mb-4">
+                <span class="me-3 text-muted small">مرتب‌سازی بر اساس:</span>
+                <form method="GET" action="{% url 'products' %}" id="sortForm">
+                    {% if min_price_val %}<input type="hidden" name="min_price" value="{{ min_price_val }}">{% endif %}
+                    {% if max_price_val %}<input type="hidden" name="max_price" value="{{ max_price_val }}">{% endif %}
+                    {% if selected_brand %}<input type="hidden" name="brand" value="{{ selected_brand }}">{% endif %}
+                    {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                    {% if selected_tag %}<input type="hidden" name="tag" value="{{ selected_tag }}">{% endif %}
+                    {% if only_discounted_val %}<input type="hidden" name="only_discounted" value="{{ only_discounted_val }}">{% endif %}
+
+                    <select name="sort" class="form-select form-select-sm" onchange="document.getElementById('sortForm').submit();">
+                        <option value="-id" {% if selected_sort == '-id' %}selected{% endif %}>جدیدترین</option>
+                        <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option>
+                        <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>گران‌ترین</option>
+                    </select>
+                </form>
+            </div>
+
+            <div class="row row-cols-2 row-cols-lg-4 g-4">
+                {% for product in products_list %}
+                <div class="col">
+                    {% include 'partials/product_card_simple.html' with product=product wishlist_ids=wishlist_ids %}
+                </div>
+                {% empty %}
+                    <div class="col-12"><p class="text-center text-muted fs-5">محصولی با این فیلترها یافت نشد.</p></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

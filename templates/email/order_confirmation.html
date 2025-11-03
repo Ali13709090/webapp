@@ -1,0 +1,57 @@
+{% load persian_numbers %}
+<div dir="rtl" style="font-family: 'Vazirmatn', sans-serif; line-height: 1.6;">
+    <h2 style="color: #7F56D9;">سفارش شما در گالری رز ثبت شد!</h2>
+    <p>سلام {{ order.first_name }}،</p>
+    <p>سفارش شما به شماره <strong>#{{ order.id|to_persian_int }}</strong> با موفقیت ثبت شد و در حال پردازش است.</p>
+
+    <h3 style="border-bottom: 2px solid #eee; padding-bottom: 5px;">خلاصه سفارش</h3>
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="background-color: #f8f9fa;">
+                <th style="padding: 8px; border: 1px solid #ddd; text-align: right;">محصول</th>
+                <th style="padding: 8px; border: 1px solid #ddd; text-align: right;">تعداد</th>
+                <th style="padding: 8px; border: 1px solid #ddd; text-align: right;">قیمت</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ item.product.name }}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ item.quantity|to_persian_int }}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ item.get_cost|floatformat:0|to_persian_int }} تومان</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2" style="padding: 8px; border: 1px solid #ddd; text-align: left;">جمع محصولات:</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ order.get_subtotal|floatformat:0|to_persian_int }} تومان</td>
+            </tr>
+            {% if order.discount > 0 %}
+            <tr>
+                <td colspan="2" style="padding: 8px; border: 1px solid #ddd; text-align: left; color: #E11D48;">تخفیف ({{ order.discount|to_persian_int }}%):</td>
+                <td style="padding: 8px; border: 1px solid #ddd; color: #E11D48;">-{{ order.get_discount_amount|floatformat:0|to_persian_int }} تومان</td>
+            </tr>
+            {% endif %}
+            <tr>
+                <td colspan="2" style="padding: 8px; border: 1px solid #ddd; text-align: left;">هزینه ارسال ({{ order.shipping_method }}):</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ order.shipping_cost|floatformat:0|to_persian_int }} تومان</td>
+            </tr>
+            <tr style="font-weight: bold; font-size: 1.1rem;">
+                <td colspan="2" style="padding: 8px; border: 1px solid #ddd; text-align: left;">مبلغ نهایی:</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">{{ order.total_price|floatformat:0|to_persian_int }} تومان</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <h4 style="margin-top: 20px;">آدرس ارسال:</h4>
+    <p style="background-color: #f8f9fa; padding: 10px; border-radius: 5px;">
+        {{ order.first_name }} {{ order.last_name }}<br>
+        {{ order.address }}<br>
+        کد پستی: {{ order.postal_code|to_persian_int }}<br>
+        تلفن: {{ order.phone|to_persian_int }}
+    </p>
+
+    <p>از خرید شما سپاسگزاریم!</p>
+    <p>تیم گالری رز</p>
+</div>

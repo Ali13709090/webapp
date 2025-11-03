@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="blog-post-container">
+
+                <h1 class="section-title text-center mb-3">{{ post.title }}</h1>
+                <p class="text-center text-muted mb-4">
+                    نوشته شده توسط: {{ post.author.username }} در تاریخ {{ post.created_at|date:"d F Y" }}
+                </p>
+                {% if post.featured_image %}
+                    <img src="{{ post.featured_image.url }}" alt="{{ post.title }}" class="img-fluid rounded shadow-sm mb-4">
+                {% endif %}
+                <div class="post-content">
+                    {{ post.content | linebreaks }}
+                </div>
+                <div class="mt-4">
+                    {% for tag in post.tags.all %}
+                        <a href="{% url 'post_list' %}?tag={{ tag.slug }}" class="btn btn-sm btn-outline-secondary me-1">
+                            #{{ tag.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+
+                <hr class="my-5">
+                <div class="comments-section">
+                    <h4 class="mb-4 section-title">نظرات ({{ post.comments.count }})</h4>
+
+                    <div class="comment-form-container mt-4" id="mainCommentFormContainer">
+                        <h5 class="mb-3">دیدگاه خود را بنویسید</h5>
+                        {% if user.is_authenticated %}
+                            <form method="post" id="commentForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="parent" id="id_parent">
+
+                                <div class="mb-3">
+                                    {{ comment_form.content }}
+                                </div>
+                                <button type="submit" name="submit_comment" class="btn btn-primary login-btn">
+                                    ارسال نظر
+                                </button>
+                                <button type="button" class="btn btn-link text-muted"
+                                        id="cancelReplyBtn" style="display: none;">
+                                    انصراف از پاسخ
+                                </button>
+                            </form>
+                        {% else %}
+                            <p class="text-muted">
+                                برای ثبت نظر، لطفاً ابتدا <a href="{% url 'login' %}?next={{ request.path }}">وارد شوید</a>.
+                            </p>
+                        {% endif %}
+                    </div> <hr>
+
+                    <div class="comment-list mt-5">
+                        {% for comment in comments %} {% include 'blog/comment_loop.html' with comment=comment %}
+                        {% empty %}
+                            <p class="text-muted">اولین نفری باشید که نظر می‌دهد.</p>
+                        {% endfor %}
+                    </div>
+
+                </div>
+                </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .post-content { font-size: 1.1rem; line-height: 1.9; color: #333; }
+    .post-content img { max-width: 100%; height: auto; border-radius: 10px; }
+
+    /* ----- استایل‌های جدید نظرات تو در تو ----- */
+    .comment-item {
+        background-color: #fff;
+        padding: 1rem;
+        border-radius: 10px;
+        border: 1px solid #eee;
+    }
+    .comment-user { font-weight: 700; }
+    .comment-date { font-size: 0.9rem; color: #999; }
+    .comment-content { padding-right: 50px; }
+    .reply-btn {
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        color: var(--bs-primary);
+    }
+    /* استایل نظرات فرزند (تورفتگی) */
+    .comment-replies {
+        margin-right: 2.5rem; /* تورفتگی اصلی */
+        padding-right: 1.5rem;
+        border-right: 2px solid #eee;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+
+        // ۱. گرفتن المان‌های اصلی فرم
+        const commentFormContainer = document.getElementById("mainCommentFormContainer");
+        const commentForm = document.getElementById("commentForm");
+        const parentIdInput = document.getElementById("id_parent");
+        const cancelReplyBtn = document.getElementById("cancelReplyBtn");
+
+        // ۲. گرفتن *تمام* دکمه‌های "پاسخ"
+        document.querySelectorAll(".reply-btn").forEach(button => {
+
+            button.addEventListener("click", function(e) {
+                e.preventDefault();
+
+                // الف) ID والد را از دکمه بخوان
+                const parentId = this.dataset.commentId;
+                // ب) المانِ نگهدارنده‌ی فرم پاسخ (زیر کامنت) را پیدا کن
+                const replyFormContainer = document.getElementById(`reply-form-container-${parentId}`);
+
+                // ج) فیلد مخفی parent را با ID جدید پُر کن
+                parentIdInput.value = parentId;
+
+                // د) فرم اصلی را به داخل نگهدارنده جدید (زیر کامنت) منتقل کن
+                replyFormContainer.appendChild(commentForm);
+
+                // ه) دکمه "انصراف" را نشان بده
+                cancelReplyBtn.style.display = "inline-block";
+            });
+        });
+
+        // ۳. عملکرد دکمه "انصراف از پاسخ"
+        cancelReplyBtn.addEventListener("click", function() {
+
+            // الف) فیلد مخفی parent را خالی کن
+            parentIdInput.value = "";
+
+            // ب) فرم را به مکان اصلی (بالای لیست) برگردان
+            commentFormContainer.appendChild(commentForm);
+
+            // ج) دکمه "انصراف" را دوباره مخفی کن
+            cancelReplyBtn.style.display = "none";
+        });
+    });
+</script>
+
+{% endblock content %}

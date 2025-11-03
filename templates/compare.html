@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+
+{% block title %}مقایسه محصولات{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">مقایسه محصولات</h2>
+
+    {% if products %}
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center compare-table">
+                <tbody>
+                    <tr class="compare-row-image">
+                        <th class="compare-header">تصویر</th>
+                        {% for product in products %}
+                            <td>
+                                <a href="{% url 'product_detail' product.pk %}">
+                                    {% if product.main_image %}
+                                        <img src="{{ product.main_image.url }}" alt="{{ product.name }}">
+                                    {% else %}
+                                        <div class="compare-img-placeholder">(بدون عکس)</div>
+                                    {% endif %}
+                                </a>
+
+                                <button type="button"
+                                   class="btn btn-sm btn-outline-danger mt-2 ajax-toggle-btn btn-compare"
+                                   data-url="{% url 'async_toggle_compare' pk=product.pk %}">
+                                    حذف
+                                </button>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    
+                    <tr>
+                        <th class="compare-header">نام محصول</th>
+                        {% for product in products %}
+                            <td><a href="{% url 'product_detail' product.pk %}" class="fw-bold text-dark text-decoration-none">{{ product.name }}</a></td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr>
+                        <th class="compare-header">قیمت</th>
+                        {% for product in products %}
+                            <td>
+                                {% if product.old_price %}
+                                    <del class="text-muted small">{{ product.old_price|to_persian_int }}</del>
+                                    <span class="fw-bold d-block">{{ product.price|to_persian_int }} تومان</span>
+                                {% else %}
+                                    <span class="fw-bold">{{ product.price|to_persian_int }} تومان</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr>
+                        <th class="compare-header">برند</th>
+                        {% for product in products %}
+                            <td>{{ product.brand.name|default:"-" }}</td>
+                        {% endfor %}
+                    </tr>
+                    
+                    <tr>
+                        <th class="compare-header">موجودی</th>
+                        {% for product in products %}
+                            <td>
+                                {% if product.stock > 0 %}
+                                    <span class="text-success fw-bold">موجود</span>
+                                {% else %}
+                                    <span class="text-danger">ناموجود</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <tr>
+                        <th class="compare-header"></th>
+                        {% for product in products %}
+                            <td>
+                                {% if product.stock > 0 %}
+                                    <a href="{% url 'add_to_cart' product.pk %}" class="btn btn-primary login-btn btn-sm">افزودن به سبد</a>
+                                {% else %}
+                                    <button class="btn btn-secondary btn-sm" disabled>ناموجود</button>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <h3 class="text-muted">لیست مقایسه شما خالی است.</h3>
+            <p class="text-muted">حداقل ۲ محصول را برای مقایسه اضافه کنید.</p>
+            <a href="{% url 'products' %}" class="btn btn-primary mt-3 login-btn">بازگشت به فروشگاه</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

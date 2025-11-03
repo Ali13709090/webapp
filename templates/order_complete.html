@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}سفارش شما ثبت شد{% endblock %}
+
+{% block content %}
+
+<style>
+    .complete-container {
+        text-align: center;
+        margin: 80px auto;
+        padding: 40px;
+        max-width: 600px;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 10px;
+    }
+    .complete-container h1 {
+        color: #d9538c;
+    }
+    .complete-container p {
+        font-size: 1.2rem;
+        line-height: 1.8;
+    }
+    .home-btn {
+        background-color: #d9538c;
+        color: white;
+        padding: 12px 25px;
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: bold;
+        border-radius: 8px;
+        display: inline-block;
+        margin-top: 20px;
+        transition: background-color 0.3s;
+    }
+    .home-btn:hover {
+        background-color: #b04070;
+    }
+</style>
+
+<div class="complete-container">
+    <h1>سفارش شما با موفقیت ثبت شد! ✅</h1>
+    <p>
+        از خرید شما متشکریم. سفارش شما در حال پردازش است و به زودی با شما تماس خواهیم گرفت.
+    </p>
+    <a href="{% url 'home' %}" class="home-btn">بازگشت به صفحه اصلی</a>
+</div>
+
+{% endblock content %}

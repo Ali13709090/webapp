@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+
+{% block title %}{{ product.name }} | فروشگاه آرایشی{% endblock %}
+
+{% block content %}
+
+<style>
+    /* (استایل‌های این صفحه بدون تغییر) */
+    .gallery-thumbnails { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+    .thumbnail { width: 80px; height: 80px; object-fit: cover; border: 2px solid #eee; border-radius: 10px; cursor: pointer; transition: border-color 0.3s; }
+    .thumbnail:hover, .thumbnail.active { border-color: var(--bs-primary); }
+    .detail-image { position: relative; }
+    .detail-image img { width: 100%; height: auto; max-height: 500px; object-fit: contain; border-radius: 18px; }
+    .buy-box { background-color: #fff; border-radius: 18px; padding: 1.5rem; border: 1px solid #eee; }
+    .buy-box-header { display: flex; justify-content: space-between; align-items: center; }
+    .buy-box-features { font-size: 0.9rem; color: #777; line-height: 1.2; }
+    .buy-box-features p { margin-bottom: 0.5rem; }
+    .quantity-input { max-width: 100px; }
+    .quantity-input input[type=number] { -moz-appearance: textfield; }
+    .quantity-input input::-webkit-outer-spin-button, .quantity-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .detail-info .detail-title { font-size: 2.5rem; font-weight: 700; color: #333; margin-top: 0; }
+    .detail-info .detail-price { font-size: 2.5rem; font-weight: 700; color: var(--bs-primary); margin: 20px 0; }
+    .detail-info .detail-old-price { font-size: 1.3rem; font-weight: 400; color: #aaa; text-decoration: line-through; text-decoration-color: var(--bs-danger); margin-right: 10px; }
+    .detail-info .detail-desc { font-size: 1.1rem; line-height: 1.8; color: #555; }
+    .product-tabs { border-bottom: 2px solid #eee; }
+    .product-tabs .nav-link { font-weight: 500; color: #777; border: none; border-bottom: 2px solid transparent; padding: 0.75rem 1.25rem; }
+    .product-tabs .nav-link.active { color: var(--bs-primary); border-bottom-color: var(--bs-primary); background-color: transparent; }
+    .tab-content { border: 1px solid #eee; border-top: none; }
+    .review-list .review-item { border-bottom: 1px solid #eee; padding-bottom: 1rem; margin-bottom: 1rem; }
+    .review-list .review-item:last-child { border-bottom: none; margin-bottom: 0; }
+    .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .review-user { font-weight: 700; color: #333; }
+    .review-date { font-size: 0.9rem; color: #999; }
+    .review-rating { color: #f0ad4e; }
+    .review-comment { color: #555; }
+    .review-form-container { border-top: 1px solid #eee; margin-top: 2rem; padding-top: 2rem; }
+</style>
+
+<div class="container py-5">
+    <div class="row"><div class="col-12 mb-3"><h1 class="detail-title">{{ product.name }}</h1></div></div>
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <div class="detail-image shadow-sm mb-3">
+                {% with discount=product.get_discount_percent %}
+                    {% if discount %}
+                        <span class="discount-badge">{{ discount|to_persian_int }}%</span>
+                    {% endif %}
+                {% endwith %}
+
+                {% if product.main_image %}<img src="{{ product.main_image.url }}" alt="{{ product.name }}" class="img-fluid rounded" id="mainProductImage">
+                {% else %}<div class="d-flex align-items-center justify-content-center bg-light rounded" style="height: 450px;" id="mainProductImage">(بدون عکس)</div>{% endif %}
+            </div>
+            <div class="gallery-thumbnails">
+                {% if product.main_image %}<img src="{{ product.main_image.url }}" alt="کاور محصول" class="thumbnail active" data-src="{{ product.main_image.url }}">{% endif %}
+                {% for img in product.images.all %}<img src="{{ img.image.url }}" alt="گالری محصول" class="thumbnail" data-src="{{ img.image.url }}">{% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="buy-box shadow-sm">
+                <div class="buy-box-header">
+                    <div class="detail-price">
+                        {% if product.old_price %}
+                            <del class="detail-old-price">{{ product.old_price|to_persian_int }}</del>
+                            <span>{{ product.price|to_persian_int }} تومان</span>
+                        {% else %}
+                            <span>{{ product.price|to_persian_int }} تومان</span>
+                        {% endif %}
+                    </div>
+
+                    {% if product.stock > 0 %}
+                    <div class="buy-box-stock text-success fw-bold"><i class="bi bi-check-circle-fill"></i> موجود در انبار</div>
+                    {% else %}
+                    <div class="buy-box-stock text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> ناموجود</div>
+                    {% endif %}
+                </div>
+                <hr>
+                <form action="{% url 'update_cart' pk=product.pk %}" method="post">
+                    {% csrf_token %}
+                    <div class="d-flex align-items-center mb-3">
+                        <label for="id_quantity" class="form-label ms-3 mb-0">تعداد:</label>
+                        <div class="quantity-input"><input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control text-center" id="id_quantity" {% if product.stock == 0 %}disabled{% endif %}></div>
+                    </div>
+                    <button type="submit" name="update_quantity" class="btn btn-primary btn-lg w-100 login-btn mt-3" {% if product.stock == 0 %}disabled{% endif %}>
+                        {% if product.stock > 0 %}افزودن به سبد خرید{% else %}ناموجود{% endif %}
+                    </button>
+                </form>
+
+                {% if user.is_authenticated %}
+                <div class="text-center"> <button type="button"
+                       class="btn-wishlist-detail-page ajax-toggle-btn btn-wishlist {% if product.id in wishlist_ids %}in-wishlist{% endif %}"
+                       data-url="{% url 'async_toggle_wishlist' pk=product.pk %}">
+                        {% if product.id in wishlist_ids %}
+                            <i class="bi bi-heart-fill"></i> حذف از علاقه‌مندی‌ها
+                        {% else %}
+                            <i class="bi bi-heart"></i> افزودن به علاقه‌مندی‌ها
+                        {% endif %}
+                    </button>
+                </div>
+                {% endif %}
+
+                <div class="buy-box-features mt-4">
+                    <p><small>ارسال رایگان بالا ۵۰۰ هزار تومان</small></p>
+                    <p><small>ضمانت اصالت و سلامت فیزیکی کالا</small></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs product-tabs" id="productTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="desc-tab" data-bs-toggle="tab"
+                            data-bs-target="#desc-content" type="button" role="tab">
+                        توضیحات
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reviews-tab" data-bs-toggle="tab"
+                            data-bs-target="#reviews-content" type="button" role="tab">
+                        نظرات ({{ reviews.count|to_persian_digit }})
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content shadow-sm rounded-bottom bg-white p-4" id="productTabContent">
+                <div class="tab-pane fade show active" id="desc-content" role="tabpanel">
+                    <h5 class="mb-3">توضیحات محصول</h5>
+                    <p class="detail-desc">{{ product.description | linebreaks }}</p>
+                </div>
+
+                <div class="tab-pane fade" id="reviews-content" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-7">
+                            <h5 class="mb-3">نظرات کاربران ({{ reviews.count|to_persian_digit }})</h5>
+                            <div class="review-list">
+                                {% for review in reviews %}
+                                    <div class="review-item">
+                                        <div class="review-header">
+                                            <span class="review-user">{{ review.user.username }}</span>
+                                            {% if review.is_buyer %}
+                                                <span class="badge bg-success ms-2">خریدار تایید شده</span>
+                                            {% endif %}
+                                            <span class="review-date ms-auto">{{ review.created_at|date:"d F Y" }}</span>
+                                        </div>
+                                        <div class="review-rating">
+                                            {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}<span class="text-muted">☆</span>{% endif %}{% endfor %}
+                                        </div>
+                                        <p class="review-comment mt-2">{{ review.comment|linebreaks }}</p>
+                                    </div>
+                                {% empty %}
+                                    <p class="text-muted">هنوز نظری برای این محصول ثبت نشده است.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <div class="review-form-container">
+                                <h5 class="mb-3">دیدگاه خود را بنویسید</h5>
+                                {% if user.is_authenticated %}
+                                    {% if show_review_form %}
+                                        <form method="post">
+                                            {% csrf_token %}
+                                            <div class="mb-3">
+                                                <label class="form-label">{{ review_form.rating.label }}</label>
+                                                {{ review_form.rating }}
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">{{ review_form.comment.label }}</label>
+                                                {{ review_form.comment }}
+                                            </div>
+                                            <button type="submit" name="submit_review" class="btn btn-primary login-btn">ثبت نظر</button>
+                                        </form>
+                                    {% else %}
+                                        <p class="text-muted">شما قبلاً نظر خود را برای این محصول ثبت کرده‌اید.</p>
+                                    {% endif %}
+                                {% else %}
+                                    <p class="text-muted">برای ثبت نظر، لطفاً ابتدا <a href="{% url 'account_login' %}?next={{ request.path }}">وارد شوید</a>.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if related_products %}
+    <div class="related-products-section mt-5">
+        <div class="container py-5">
+            <h2 class="text-center mb-4 section-title">محصولات مرتبط</h2>
+            <div class="row row-cols-2 row-cols-lg-4 g-4">
+                {% for product in related_products %}
+                <div class="col">
+                    {% include 'partials/product_card_simple.html' with product=product wishlist_ids=wishlist_ids %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const thumbnails = document.querySelectorAll(".thumbnail");
+        const mainImage = document.getElementById("mainProductImage");
+
+        if (mainImage) {
+            thumbnails.forEach(thumb => {
+                thumb.addEventListener("click", function() {
+                    const newImageSrc = thumb.dataset.src;
+                    mainImage.src = newImageSrc;
+                    document.querySelector(".thumbnail.active").classList.remove("active");
+                    thumb.classList.add("active");
+                });
+            });
+        }
+    });
+</script>
+{% endblock content %}

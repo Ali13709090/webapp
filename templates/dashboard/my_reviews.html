@@ -1,0 +1,33 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load persian_numbers %}
+
+{% block title %}نظرات من{% endblock %}
+
+{% block dashboard_content %}
+    <h4 class="mb-4">نظرات من</h4>
+
+    {% if reviews %}
+        {% for review in reviews %}
+            <div class="review-item mb-3">
+                <div class="review-header d-flex justify-content-between">
+                    <div>
+                        <a href="{% url 'product_detail' review.product.id %}" class="fw-bold text-decoration-none">
+                            {{ review.product.name }}
+                        </a>
+                        {% if review.is_buyer %}
+                            <span class="badge bg-success ms-2">خریدار</span>
+                        {% endif %}
+                    </div>
+                    <span class="review-date text-muted small">{{ review.created_at|date:"d F Y" }}</span>
+                </div>
+                <div class="review-rating" style="color: #f0ad4e;">
+                    {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}<span class="text-muted">☆</span>{% endif %}{% endfor %}
+                </div>
+                <p class="review-comment mt-2 text-muted">{{ review.comment|linebreaks }}</p>
+            </div>
+            {% if not forloop.last %}<hr class="my-3">{% endif %}
+        {% endfor %}
+    {% else %}
+        <p class="text-muted">شما هنوز نظری ثبت نکرده‌اید.</p>
+    {% endif %}
+{% endblock dashboard_content %}

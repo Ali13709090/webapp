@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load persian_numbers %}
+
+{% block title %}تسویه حساب{% endblock %}
+
+{% block content %}
+
+<style>
+    .address-card { border: 2px solid #eee; border-radius: 10px; padding: 1rem; transition: all 0.3s ease; cursor: pointer; }
+    .address-card:hover { border-color: var(--bs-primary); }
+    .address-card.selected { border-color: var(--bs-primary); box-shadow: 0 0 10px rgba(127, 86, 217, 0.3); }
+    .shipping-card { border: 2px solid #eee; border-radius: 10px; padding: 1rem; transition: all 0.3s ease; cursor: pointer; }
+    .shipping-card:hover { border-color: var(--bs-primary); }
+    .shipping-card.selected { border-color: var(--bs-primary); box-shadow: 0 0 10px rgba(127, 86, 217, 0.3); }
+    .shipping-card .price { color: #333; font-weight: 500; }
+    .order-summary { background-color: #fff; border: 1px solid #eee; border-radius: 10px; padding: 1.5rem; }
+    .summary-item { display: flex; justify-content: space-between; margin-bottom: 0.75rem; }
+    .summary-item .label { color: #555; }
+    .summary-item .value { font-weight: 500; }
+    .summary-total .value { font-weight: 700; font-size: 1.2rem; color: var(--bs-primary); }
+    .text-discount { color: var(--bs-danger); }
+</style>
+
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">تسویه حساب</h2>
+
+    <form method="post" id="checkoutForm">
+        {% csrf_token %}
+        <div class="row g-5">
+
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-4 p-md-5">
+                        <h4 class="mb-4">۱. انتخاب آدرس ارسال</h4>
+                        <div class="mb-4">
+                            {% for address in addresses %}
+                                <div class="address-card mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="selected_address"
+                                               id="address{{ address.id }}" value="{{ address.id }}"
+                                               {% if address.is_default %}checked{% endif %} required>
+                                        <label class="form-check-label w-100" for="address{{ address.id }}">
+                                            <strong class="d-block">{{ address.first_name }} {{ address.last_name }}</strong>
+                                            <span class="text-muted d-block">{{ address.address }}</span>
+                                            <span class="text-muted d-block">
+                                                کد پستی: <span dir="ltr">{{ address.postal_code|to_persian_digit }}</span> |
+                                                تلفن: <span dir="ltr">{{ address.phone|to_persian_digit }}</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="alert alert-warning" role="alert">
+                                    شما هیچ آدرسی ثبت نکرده‌اید. لطفاً ابتدا یک آدرس اضافه کنید.
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'address_add' %}?next={% url 'checkout' %}"
+                           class="btn btn-outline-secondary">
+                            افزودن آدرس جدید
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4 p-md-5">
+                        <h4 class="mb-4">۲. انتخاب روش ارسال</h4>
+                        {% if shipping_methods %}
+                            {% for method in shipping_methods %}
+                                <div class="shipping-card mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="selected_shipping"
+                                               id="shipping{{ method.id }}" value="{{ method.id }}"
+                                               data-cost="{{ method.cost }}" required
+                                               {% if forloop.first %}checked{% endif %}>
+                                        <label class="form-check-label w-100 d-flex justify-content-between" for="shipping{{ method.id }}">
+                                            <div>
+                                                <strong class="d-block">{{ method.name }}</strong>
+                                                <span class="text-muted d-block small">{{ method.description }}</span>
+                                            </div>
+                                            <span class="price ms-auto">{{ method.cost|to_persian_int }} تومان</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="alert alert-danger" role="alert">
+                                در حال حاضر هیچ روش ارسالی فعال نیست. لطفاً با پشتیبانی تماس بگیرید.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-lg-5">
+                <div class="order-summary shadow-sm sticky-top" style="top: 100px;">
+                    <h5 class="mb-3">۳. خلاصه سفارش</h5>
+
+                    <div class="summary-item">
+                        <span class="label">جمع کل سبد خرید</span>
+                        <span class="value">{{ subtotal|to_persian_int }} تومان</span>
+                    </div>
+
+                    {% if coupon %}
+                        <div class="summary-item">
+                            <span class="label">تخفیف ({{ coupon.discount|to_persian_int }}%)</span>
+                            <span class="value text-discount">
+                                - {{ discount_amount|to_persian_int }} تومان
+                            </span>
+                        </div>
+                    {% endif %}
+
+                    <div class="summary-item">
+                        <span class="label">هزینه ارسال</span>
+                        <span class="value" id="shipping-cost-display">...</span>
+                    </div>
+
+                    <hr>
+
+                    <div class="summary-item summary-total">
+                        <span class="label">مبلغ نهایی</span>
+                        <span class="value" id="grand-total-display">...</span>
+                    </div>
+
+                    {% if addresses and shipping_methods %}
+                        <button type="submit" class="btn btn-primary w-100 login-btn mt-3">
+                            ثبت نهایی و پرداخت
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-secondary w-100 mt-3" disabled>
+                            ثبت سفارش (غیرفعال)
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const subtotal = {{ subtotal|default:0 }};
+        const discount = {{ discount_amount|default:0 }};
+        const finalBeforeShipping = subtotal - discount;
+
+        const shippingCostEl = document.getElementById('shipping-cost-display');
+        const grandTotalEl = document.getElementById('grand-total-display');
+        const shippingRadios = document.querySelectorAll('input[name="selected_shipping"]');
+
+        function formatPersianPrice(number) {
+            // از فیلتر جنگو برای فرمت‌دهی قیمت استفاده می‌کنیم
+            // (توجه: این تابع فقط برای اعداد اعشاری انگلیسی کار می‌کند، اما خروجی فارسی می‌دهد)
+            const formatter = new Intl.NumberFormat('fa-IR');
+            return formatter.format(number) + ' تومان';
+        }
+
+        function updateSummary() {
+            const checkedRadio = document.querySelector('input[name="selected_shipping"]:checked');
+            if (!checkedRadio) {
+                shippingCostEl.textContent = '...';
+                grandTotalEl.textContent = '...';
+                return;
+            }
+
+            const shippingCost = parseFloat(checkedRadio.dataset.cost);
+            const grandTotal = finalBeforeShipping + shippingCost;
+
+            shippingCostEl.textContent = formatPersianPrice(shippingCost);
+            grandTotalEl.textContent = formatPersianPrice(grandTotal);
+        }
+
+        shippingRadios.forEach(radio => {
+            radio.addEventListener('change', updateSummary);
+            radio.addEventListener('change', function() {
+                document.querySelectorAll('.shipping-card').forEach(card => {
+                    card.classList.remove('selected');
+                });
+                if (this.checked) {
+                    this.closest('.shipping-card').classList.add('selected');
+                }
+            });
+        });
+
+        updateSummary();
+
+        const initiallyCheckedShipping = document.querySelector('input[name="selected_shipping"]:checked');
+        if (initiallyCheckedShipping) {
+            initiallyCheckedShipping.closest('.shipping-card').classList.add('selected');
+        }
+
+        document.querySelectorAll('input[name="selected_address"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                document.querySelectorAll('.address-card').forEach(card => {
+                    card.classList.remove('selected');
+                });
+                if (this.checked) {
+                    this.closest('.address-card').classList.add('selected');
+                }
+            });
+        });
+        const initiallyCheckedAddress = document.querySelector('input[name="selected_address"]:checked');
+        if (initiallyCheckedAddress) {
+            initiallyCheckedAddress.closest('.address-card').classList.add('selected');
+        }
+    });
+</script>
+
+{% endblock content %}

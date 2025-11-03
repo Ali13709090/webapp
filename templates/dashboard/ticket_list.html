@@ -1,0 +1,54 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load persian_numbers %}
+
+{% block title %}تیکت‌های پشتیبانی{% endblock %}
+
+{% block dashboard_content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">تیکت‌های پشتیبانی</h4>
+        <a href="{% url 'ticket_create' %}" class="btn btn-primary btn-sm login-btn">ایجاد تیکت جدید</a>
+    </div>
+
+    {% if tickets %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">شناسه</th>
+                    <th scope="col">موضوع</th>
+                    <th scope="col">وضعیت</th>
+                    <th scope="col">آخرین بروزرسانی</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                    <th scope="row">
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="fw-bold text-decoration-none">
+                            #{{ ticket.id|to_persian_int }}
+                        </a>
+                    </th>
+                    <td>
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="text-decoration-none text-dark">
+                            {{ ticket.title }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if ticket.status == 'open' %}
+                            <span class="badge bg-success">باز</span>
+                        {% elif ticket.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">در حال بررسی</span>
+                        {% else %}
+                            <span class="badge bg-secondary">بسته شده</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ ticket.updated_at|date:"d F Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-muted">شما هنوز هیچ تیکتی ایجاد نکرده‌اید.</p>
+    {% endif %}
+{% endblock dashboard_content %}

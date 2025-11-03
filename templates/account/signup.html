@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ثبت‌نام | فروشگاه آرایشی{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4 p-md-5">
+                    <h2 class="text-center mb-4 section-title">ایجاد حساب کاربری</h2>
+
+                    <form method="post" action="{% url 'account_signup' %}">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger" role="alert">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.username.id_for_label }}" class="form-label">نام کاربری</label>
+                            <input type="text" name="{{ form.username.name }}"
+                                   class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                                   id="{{ form.username.id_for_label }}" required
+                                   value="{{ form.username.value|default:'' }}">
+                            {% for error in form.username.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.email.id_for_label }}" class="form-label">ایمیل</label>
+                            <input type="email" name="{{ form.email.name }}"
+                                   class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                                   id="{{ form.email.id_for_label }}" required
+                                   value="{{ form.email.value|default:'' }}">
+                            {% for error in form.email.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.password.id_for_label }}" class="form-label">رمز عبور</label>
+                            <input type="password" name="{{ form.password.name }}"
+                                   class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                                   id="{{ form.password.id_for_label }}" required>
+                            {% for error in form.password.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                            <small class="form-text text-muted">{{ form.password.help_text|striptags }}</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">تکرار رمز عبور</label>
+                            <input type="password" name="{{ form.password2.name }}"
+                                   class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                                   id="{{ form.password2.id_for_label }}" required>
+                            {% for error in form.password2.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 login-btn">ثبت‌نام</button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <p class="mb-0">قبلاً ثبت‌نام کرده‌اید؟
+                            <a href="{% url 'account_login' %}" class="fw-bold text-decoration-none" style="color: var(--custom-pink);">وارد شوید</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}

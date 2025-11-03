@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}مجله آرایشی{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="text-center mb-4 section-title">مجله آرایشی گالری رز</h2>
+
+    <div class="row g-5">
+        <div class="col-lg-8">
+
+            {% for post in posts %}
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="row g-0">
+                        <div class="col-md-5">
+                            {% if post.featured_image %}
+                                <a href="{% url 'post_detail' post.slug %}">
+                                    <img src="{{ post.featured_image.url }}" class="img-fluid rounded-start"
+                                         alt="{{ post.title }}"
+                                         style="height: 100%; object-fit: cover;">
+                                </a>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-7">
+                            <div class="card-body d-flex flex-column h-100">
+                                <h5 class="card-title">
+                                    <a href="{% url 'post_detail' post.slug %}" class="text-decoration-none text-dark fw-bold">
+                                        {{ post.title }}
+                                    </a>
+                                </h5>
+                                <p class="card-text text-muted small mb-2">
+                                    نوشته شده توسط: {{ post.author.username }} در تاریخ {{ post.created_at|date:"d F Y" }}
+                                </p>
+                                <p class="card-text">
+                                    {{ post.content|truncatechars:150 }}
+                                </p>
+                                <div class="mt-auto">
+                                    <a href="{% url 'post_detail' post.slug %}" class="btn btn-sm btn-primary login-btn">ادامه مطلب</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted">در حال حاضر پستی برای نمایش وجود ندارد.</p>
+            {% endfor %}
+
+            {% if posts.has_other_pages %}
+                <nav class="mt-5">
+                    <ul class="pagination justify-content-center">
+                        {% if posts.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ posts.previous_page_number }}">قبلی</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">قبلی</span></li>
+                        {% endif %}
+
+                        {% for i in posts.paginator.page_range %}
+                            {% if posts.number == i %}
+                                <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                            {% else %}
+                                <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if posts.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ posts.next_page_number }}">بعدی</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">بعدی</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 sticky-top" style="top: 100px;">
+                <div class="card-body">
+                    <h5 class="mb-3">دسته‌بندی‌ها</h5>
+                    <ul class="list-group list-group-flush">
+                        <a href="{% url 'post_list' %}"
+                           class="list-group-item list-group-item-action {% if not selected_category %}active{% endif %}">
+                           همه دسته‌ها
+                        </a>
+                        {% for category in all_categories %}
+                            <a href="?category={{ category.slug }}"
+                               class="list-group-item list-group-item-action {% if selected_category == category.slug %}active{% endif %}">
+                                {{ category.name }}
+                            </a>
+                        {% endfor %}
+                    </ul>
+
+                    <hr>
+
+                    <h5 class="mb-3">برچسب‌ها</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for tag in all_tags %}
+                            <a href="?tag={{ tag.slug }}"
+                               class="btn btn-sm {% if selected_tag == tag.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                                {{ tag.name }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

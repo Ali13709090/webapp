@@ -1,0 +1,29 @@
+<div class="comment-item mb-4">
+    <div class="d-flex align-items-center mb-2">
+        <img src="https://ui-avatars.com/api/?name={{ comment.user.username }}&background=fce4ec&color=d9538c&rounded=true&size=40"
+             alt="{{ comment.user.username }}" class="ms-2">
+        <span class="comment-user">{{ comment.user.username }}</span>
+        <span class="comment-date text-muted small ms-auto">{{ comment.created_at|date:"d F Y" }}</span>
+    </div>
+    <div class="comment-content">
+        {{ comment.content|linebreaks }}
+    </div>
+
+    {% if user.is_authenticated %}
+    <div class="mt-2">
+        <a href="#" class="reply-btn" data-comment-id="{{ comment.id }}">
+            پاسخ
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="reply-form-container mt-3" id="reply-form-container-{{ comment.id }}"></div>
+
+    {% if comment.replies.all %}
+        <div class="comment-replies mt-4">
+            {% for reply in comment.replies.all %}
+                {% include 'blog/comment_loop.html' with comment=reply %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
